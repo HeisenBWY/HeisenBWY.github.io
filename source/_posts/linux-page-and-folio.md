@@ -16,7 +16,7 @@ cover: /img/covers/linux-page-and-folio.svg
 {% note info no-icon %}
 **研究基线**
 
-源码基线：openEuler 内核 `OLK-6.6` 分支，提交 `458474c39f01`，Makefile 版本为 `6.6.0`。该分支包含发行版扩展与回合补丁，结构字段和实现细节以此提交为准。本文是概念与源码阅读笔记，没有运行内核实验；涉及容量的例子假设基本页大小为 4 KiB。
+结构布局和辅助函数对照 openEuler `OLK-6.6` 的 `458474c39f01`。本文是源码阅读笔记，容量算例假设基本页大小为 4 KiB。
 {% endnote %}
 
 ## 1. 先区分物理页与 struct page
@@ -101,8 +101,8 @@ folio 的大小是基本页的二次幂倍数，可以通过辅助函数获取�
 | --- | --- | --- |
 | `folio_order(folio)` | folio 的阶数 | 2 |
 | `folio_nr_pages(folio)` | 包含几个基本页 | 4 |
-| `folio_size(folio)` | 描述多少字节的数据 | 16384 |
-| `folio_test_large(folio)` | 是否大于一个基本页 | true |
+| `folio_size(folio)` | 描述多少字节的数据 | 16 KiB（16,384 字节） |
+| `folio_test_large(folio)` | 是否大于一个基本页 | `true` |
 
 这些接口主要定义在 `include/linux/mm.h` 和 `include/linux/page-flags.h` 中。**`sizeof(struct folio)` 仍然是元数据结构大小，不能用来计算它所描述的数据容量。**
 
@@ -205,6 +205,8 @@ Page Cache 等路径既可能处理单页对象，也可能处理大于一个基
 
 尤其需要区分 **folio、THP 与 HugeTLB**：folio 是对象抽象；THP 和 HugeTLB 涉及具体的大页机制。它们有联系，但不是可以互换的名字。
 
+仍以四页、16 KiB 的 folio 为例。对管理它的代码，`folio_nr_pages()` 返回 4；对使用 4 KiB PTE 映射这段内存的 CPU，仍需四个对应的基页映射。**管理上的一个对象，不等于硬件上的一条大页映射。** 后一层可以对照[页表与 TLB](/posts/linux-cpu-page-table-tlb/)里的大页叶子理解。
+
 ## 9. 沿五个入口读一遍源码
 
 这篇内容不要求先编译内核。可以从以下几个位置建立最小阅读闭环：
@@ -219,7 +221,7 @@ Page Cache 等路径既可能处理单页对象，也可能处理大于一个基
 
 本地 `__folio_alloc()` 调用 `__alloc_pages()` 时加入 `__GFP_COMP`，然后通过 `page_rmappable_folio()` 返回结果。这给前面的概念补上了实际连接：folio 仍然建立在页分配基础上，高阶对象需要相应的复合页组织。
 
-读完后，可以用三个问题检查理解：一个尾页指针为什么不能直接强转为 folio？为什么单页对象也可以用 folio 接口？为什么 `folio_size()` 不能用 `sizeof(struct folio)` 替代？能够解释这三个问题，就可以继续阅读匿名缺页与 Page Cache 中更具体的使用路径。
+读完后，可以用三个问题检查理解：一个尾页指针为什么不能直接强转为 folio？为什么单页对象也可以用 folio 接口？为什么 `folio_size()` 不能用 `sizeof(struct folio)` 替代？接下来可以看[匿名写缺页如何分配并映射 folio](/posts/linux-mmap-munmap-lifecycle/)。
 
 ## 参考资料
 

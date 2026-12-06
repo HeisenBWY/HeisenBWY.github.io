@@ -14,7 +14,7 @@ cover: /img/covers/linux-mmap-munmap-lifecycle.svg
 {% note info no-icon %}
 **研究基线**
 
-上游基础实现为 Linux `v6.6`，提交 `ffc253263a13`；6.6.y 稳定修复检查到 kernel.org 在 2026-10-09 列出的 `6.6.158`。openEuler 对照 `OLK-6.6` 分支，提交 `9c770f673dd43016572429acaf1ac6a89e42a310`。后续上游演进检查到正式标签 `v7.2`，提交 `8d3ae59288f1`；另确认本地主线位于 `v7.3-rc6`，提交 `47324d3a5b3a`，RC 内容不作为稳定接口承诺。本文以启用 MMU 的普通私有匿名映射为主，文件映射和特殊映射只说明差异；没有运行内核实验，实验节给出可复现的只读观察方法。
+机制以启用 MMU 的 Linux `v6.6`（`ffc253263a13`）为起点，普通私有匿名映射为主。发行版对照 openEuler `OLK-6.6`（`9c770f673dd4`）。原调研的版本对照止于 `6.6.158` 和正式版 `v7.2`，不把这些终点当成当前最新版本。实验节另用当前运行内核观察用户态可见的变化。
 {% endnote %}
 
 ## 1. 先用一张表看完整生命期
@@ -72,7 +72,7 @@ mmap 系统调用
 
 `mm/mmap.c:do_mmap()` 会拒绝零长度映射，把长度向页边界对齐，检查页偏移溢出、VMA 数量上限、`RLIMIT_MEMLOCK`、文件权限和可执行权限等条件。随后 `get_unmapped_area()` 根据地址提示、映射方向、体系结构约束和空洞情况选择一段地址。
 
-`addr` 在没有 `MAP_FIXED` 时通常只是提示，返回地址可以不同；`MAP_FIXED_NOREPLACE` 要求目标区间完全空闲，否则返回 `-EEXIST`。普通 `MAP_FIXED` 更危险：`mmap_region()` 会先解除目标范围内已有映射，再安装新映射，因此它可能直接改写原有地址空间。
+`addr` 通常只是提示，返回地址可以不同。若使用 `MAP_FIXED_NOREPLACE`，目标范围与已有映射重叠时，用户态会得到 `MAP_FAILED`，并且 `errno` 为 `EEXIST`。普通 `MAP_FIXED` 则可能替换目标范围内已有映射。差别见 [mmap(2)](https://man7.org/linux/man-pages/man2/mmap.2.html)。
 
 ### mmap_region 可能新建 VMA，也可能合并邻居
 
@@ -119,7 +119,14 @@ PTE：当前只读，指向共享零页
 
 ## 4. 第一次写入：私有页、PTE、rmap 和 RSS 一起出现
 
-第一次直接写入未建立的匿名页，或者写入先前指向共享零页的地址，需要获得私有可写后备。Linux 6.6 的匿名缺页路径会完成几件相互关联的事：
+第一次直接写入尚无映射的匿名页，和先读到零页再写入，都会需要私有可写后备，但并不经过同一个入口：
+
+| 写入前的页表状态 | Linux v6.6 典型路径 | 结果 |
+| --- | --- | --- |
+| 目标 PTE 还不存在 | `do_anonymous_page()` | 分配清零的匿名 folio 并安装可写映射 |
+| PTE 已只读映射共享零页 | `do_wp_page()` → `wp_page_copy()` 的零页分支 | 分配清零的私有后备，不需要拷贝零页数据 |
+
+以**直接写入、尚无 PTE** 为例，Linux 6.6 的匿名缺页路径会完成几件相互关联的事：
 
 1. 必要时用 `anon_vma_prepare()` 建立匿名反向映射关系；
 2. 用 `vma_alloc_zeroed_movable_folio()` 分配清零的匿名 folio；
@@ -169,6 +176,8 @@ munmap(B, C - B)     其中 A < B < C < D
 `do_vmi_align_munmap()` 会在 `B` 和 `C` 处调用 `__split_vma()`。一个原始 VMA 会暂时变成三段，目标中段随后被移除，最终留下两个 VMA。于是部分 `munmap()` 之后，`map_count` 甚至可能比调用前多一个；“释放地址空间必然减少 VMA 数量”并不成立。
 
 拆分还需要复制 VMA 元数据、策略、文件引用和匿名反向映射关系，并执行相关 `vm_ops` 回调。某些特殊 VMA 可以通过 `may_split` 拒绝不支持的拆分。
+
+这里有一个看似反直觉的错误边界：从中间解除映射需要留下两个 VMA，如果超过进程可拥有的映射数量上限，`munmap()` 也可能以 `ENOMEM` 失败。释放地址范围不等于这个操作不需要额外的内核元数据。
 
 ## 6. munmap 不是简单 free：它按顺序撤销四层关系
 
@@ -274,11 +283,11 @@ openEuler `OLK-6.6` 已包含这些稳定回合，对应本地提交分别为 `e
 
 ## 11. 用一个三页映射观察全过程
 
-下面的程序不制造内存压力，只建立三页匿名映射，分阶段读取、写入和解除中间一页：
+将以下代码保存为 `mmap-life.c`。它只建立三页匿名映射，读取第一、第二页后写入第二页，再从中间解除映射。每次按回车进入下一阶段。
 
 ```c
+#define _DEFAULT_SOURCE
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/mman.h>
 #include <unistd.h>
 
@@ -291,8 +300,14 @@ static void pause_at(const char *stage)
 
 int main(void)
 {
-    long page = sysconf(_SC_PAGESIZE);
-    size_t len = 3 * (size_t)page;
+    long page_size = sysconf(_SC_PAGESIZE);
+    if (page_size <= 0) {
+        fputs("cannot determine page size\n", stderr);
+        return 1;
+    }
+
+    size_t page = (size_t)page_size;
+    size_t len = 3 * page;
     unsigned char *p;
     volatile unsigned char sink;
 
@@ -303,14 +318,15 @@ int main(void)
         return 1;
     }
 
-    printf("mapping=%p page_size=%ld\n", (void *)p, page);
+    printf("mapping=%p page_size=%zu\n", (void *)p, page);
     pause_at("after mmap");
 
     sink = p[0];
+    sink = p[page];
     (void)sink;
-    pause_at("after first read");
+    pause_at("after reading two pages");
 
-    p[page] = 1;
+    *(volatile unsigned char *)(p + page) = 1;
     pause_at("after first write");
 
     if (munmap(p + page, page) == -1) {
@@ -339,27 +355,29 @@ getconf PAGESIZE
 编译并跟踪系统调用：
 
 ```bash
-cc -O0 -Wall -o mmap-life mmap-life.c
+cc -std=c11 -O0 -Wall -Wextra -o mmap-life mmap-life.c
 strace -e trace=mmap,munmap,mprotect,brk ./mmap-life
 ```
 
-程序每次暂停时，在另一终端根据它打印的 PID 和地址观察：
+没有安装 `strace`，可以直接运行 `./mmap-life`。程序每次暂停时，在另一终端用它打印的 PID 和地址观察：
 
 ```bash
-cat /proc/<pid>/maps
-cat /proc/<pid>/status | rg '^(VmSize|VmRSS|RssAnon|RssFile|VmPTE):'
-cat /proc/<pid>/stat
+pid=12345    # 换成程序输出的 PID
+cat "/proc/$pid/maps"
+grep -E '^(VmSize|VmRSS|RssAnon|VmPTE):' "/proc/$pid/status"
 ```
 
-如需定位到具体区间，可查看 `/proc/<pid>/smaps` 中覆盖打印地址的条目。预期关系是：
+三页的变化在整个进程的快速 RSS 计数里可能不明显。优先在 `/proc/<pid>/smaps` 中找到覆盖打印地址的条目，比较它的 `Rss` 与 `Anonymous`，再用 `maps` 检查地址范围。预期关系是：
 
 - `mmap` 后地址区间出现，但 RSS 不必同步增加三页；
-- 第一次读取可能只建立零页映射；
-- 写入第二页后匿名驻留通常增加；
+- 读取两页可能只建立零页映射；
+- 写入已读取过的第二页后，匿名驻留通常增加；
 - 解除中间页后，`maps` 中目标地址成为空洞，左右部分仍有效；
 - 最后两次 `munmap` 后整个三页范围消失。
 
-具体地址、VMA 是否与邻居合并、RSS 的精确增量、THP 是否参与，以及 `/proc` 两次读取间的并发变化，都由运行内核、体系结构、配置和进程状态决定。本文没有伪造一组固定输出。
+具体地址、VMA 是否与邻居合并、RSS 的精确增量及 THP 是否参与，都取决于运行内核、体系结构、配置和进程状态。比较覆盖目标地址的条目，不要照抄另一台机器的绝对地址或整个进程的 RSS 数字。
+
+**复核实测。** 在 x86-64 WSL2（Linux 5.10.16.3、4 KiB 基页）上，覆盖目标地址的 `smaps` 条目 RSS 在读取两页后没有增加，写入第二页后增加了 4 KiB。解除中间页后，`maps` 仍覆盖两端，但不再覆盖中间页；最后三页对应的地址都消失了。这组观测验证的是用户态可见的变化，不是对本文 Linux 6.6 内核调用链的跟踪。
 
 {% note warning no-icon %}
 **不要在 partial munmap 后再读取中间页**
@@ -393,4 +411,4 @@ cat /proc/<pid>/stat
 - [上游提交 `52956b0d7fb9`](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=52956b0d7fb92e3b39513dda91951ca419afc63a)：把 mmap 内部逻辑移入 `mm/vma.c`。
 - [上游提交 `c84bf6dd2b83`](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=c84bf6dd2b836b49bb2662668ff1692350d28236)：引入文件 `mmap_prepare()` 回调。
 - openEuler `OLK-6.6`：`mm/mmap.c`、`mm/memory.c`、`include/linux/mm.h`，以及本地提交 `4f4042f1e777`、`4a046852c066`。
-- 前置阅读：[mm_struct 和 VMA 如何描述一个进程的地址空间？](/posts/linux-mm-struct-and-vma/) 与 [malloc、brk 与 mmap 是什么关系？](/posts/linux-malloc-brk-mmap/)。
+- 关联阅读：[全景入门里的 VMA 与页表](/posts/linux-memory-management-overview/)、[malloc 为什么调用 brk 或 mmap](/posts/linux-malloc-brk-mmap/)和[页表更新为什么需要 TLB 刷新](/posts/linux-cpu-page-table-tlb/)。

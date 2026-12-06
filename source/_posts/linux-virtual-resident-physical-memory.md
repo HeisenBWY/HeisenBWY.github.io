@@ -14,7 +14,7 @@ cover: /img/covers/linux-virtual-resident-physical-memory.jpg
 {% note info no-icon %}
 **研究基线**
 
-源码基线：openEuler 内核 `OLK-6.6` 分支，提交 `458474c39f01`，Makefile 版本为 `6.6.0`。本文数值均为便于理解的假设算例，不是实测结果。默认讨论普通 RAM 映射；HugeTLB 等特殊统计在后文单独说明。
+源码基线为 openEuler `OLK-6.6` 的 `458474c39f01`，字段定义对照上游 Linux 6.6 的 `/proc` 文档。数值均为假设算例，不是实测结果。正文讨论普通 RAM 映射，HugeTLB 的例外在观测一节说明。
 {% endnote %}
 
 ## 1. 三个视角，三种问题
@@ -185,10 +185,10 @@ getconf PAGESIZE
 
 ```bash
 target_pid=$$
-rg '^(VmSize|VmRSS|RssAnon|RssFile|RssShmem|VmPTE|VmSwap):' /proc/$target_pid/status
-cat /proc/$target_pid/maps
-cat /proc/$target_pid/smaps_rollup
-rg '^(MemTotal|MemFree|MemAvailable|Cached|Slab|PageTables|KernelStack|SwapTotal|SwapFree):' /proc/meminfo
+grep -E '^(VmSize|VmRSS|RssAnon|RssFile|RssShmem|VmPTE|VmSwap):' "/proc/$target_pid/status"
+cat "/proc/$target_pid/maps"
+grep -E '^(Rss|Pss|Private_Clean|Private_Dirty|Swap):' "/proc/$target_pid/smaps_rollup"
+grep -E '^(MemTotal|MemFree|MemAvailable|Cached|Slab|PageTables|KernelStack|SwapTotal|SwapFree):' /proc/meminfo
 ```
 
 如果没有 `smaps_rollup`，可以查看 `smaps`；这些接口还受内核配置和进程访问权限影响。命令读取的是当前运行系统，不是磁盘上某份源码对应的系统。
@@ -204,6 +204,8 @@ rg '^(MemTotal|MemFree|MemAvailable|Cached|Slab|PageTables|KernelStack|SwapTotal
 | 系统还有多少使用余量 | MemAvailable，并结合回收、Swap、PSI 等压力指标 |
 
 `status` 的 RSS 使用适合快速统计的计数方式，可能存在精度限制；`smaps` 通过更细的映射扫描提供信息，代价也更高。连续读取几个文件时，系统状态仍可能变化，不应要求不同时间的结果精确对齐。
+
+**看容器时，先确认问题问的是进程、内存组，还是整机。** 在 cgroup v2 上，判断是否接近组内限额，应比较目标 cgroup 的 `memory.current` 和 `memory.max`，必要时再看 `memory.events`。单个进程的 RSS 不含同组其他进程和已计入该组的部分内核内存，整机 `MemAvailable` 也不会告诉你这个组还能用多少。字段定义见 [Linux 6.6 cgroup v2 文档](https://docs.kernel.org/6.6/admin-guide/cgroup-v2.html#memory)。
 
 还有一个版本相关的边界：本地文档明确说明，HugeTLB 的 `Shared_Hugetlb`、`Private_Hugetlb` 由于历史原因不计入普通 `Rss`、`Pss` 字段。分析这类负载时需要单独考虑，不能把普通映射的公式直接套过去。
 
@@ -227,4 +229,4 @@ rg '^(MemTotal|MemFree|MemAvailable|Cached|Slab|PageTables|KernelStack|SwapTotal
 - [Linux 6.6 /proc 文件系统文档](https://docs.kernel.org/6.6/filesystems/proc.html)。具体实现与发行版差异以本地源码基线为准。
 - [Linux 内存管理全景入门](/posts/linux-memory-management-overview/)。
 - [page 与 folio 分别描述什么，为什么需要两种抽象？](/posts/linux-page-and-folio/)。
-- 下一步可以通过“建立匿名映射 → 不访问 → 逐页读取 → 逐页写入”的实验，将虚拟大小、RSS 与缺页处理对应起来。
+- [三页匿名映射实验](/posts/linux-mmap-munmap-lifecycle/)可以把虚拟大小、RSS 与缺页处理对应起来。

@@ -1,10 +1,19 @@
-/* 行内代码样式（参考 subingwen.cn）：无底色、轻量红字 */
+/* 行内代码保留红色识别，浅色背景使用较深的前景色。 */
 #article-container code {
   padding: 2px 4px;
   background: none;
-  color: #ff7c7c;
+  color: #b5323a;
   font-weight: 700;
   font-family: consolas, Menlo, "PingFang SC", "Microsoft JhengHei", "Microsoft YaHei", sans-serif;
+}
+
+[data-theme="dark"] #article-container :not(pre) > code {
+  color: #ffa2a2;
+}
+
+/* 提高普通代码、命令输出和纯文本示意的可读性，不改语法 token 的配色。 */
+[data-theme="light"] #article-container figure.highlight {
+  --hl-color: #405767;
 }
 
 /* 代码块内的 code 恢复代码块自身的样式，不受行内样式影响 */
@@ -59,6 +68,45 @@
 }
 [data-theme="dark"] .kernel-diagram-frame {
   background: #1c1e26;
+}
+
+/* 数据表与带行号的代码表分开处理。 */
+#article-container .table-wrap {
+  overflow-x: auto;
+}
+
+#article-container .table-wrap > table :is(th, td) {
+  vertical-align: top;
+}
+
+@media (max-width: 600px) {
+  #article-container .table-wrap > table:has(th:nth-child(3)) {
+    min-width: 26rem;
+  }
+
+  #article-container .table-wrap > table:has(th:nth-child(4)) {
+    min-width: 34rem;
+  }
+
+  #article-container > .kernel-diagram figcaption {
+    text-align: start;
+  }
+}
+
+@media (max-width: 768px) {
+  #page-header.post-bg {
+    height: 18rem;
+    min-height: 0;
+  }
+
+  #page-header.post-bg #post-top-cover {
+    height: 100%;
+    filter: brightness(.58);
+  }
+
+  #page-header.post-bg #post-info {
+    padding: 4rem 6% 1rem;
+  }
 }
 
 /* 保留站点头图，但把知识地图和文章列表提到首屏。 */

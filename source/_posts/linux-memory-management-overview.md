@@ -17,7 +17,7 @@ top_group_index: 1
 {% note info no-icon %}
 **研究基线**
 
-源码基线：本地 openEuler 内核仓库，分支 `OLK-6.6`，提交 `458474c39f01`，Makefile 版本为 `6.6.0`。该分支包含发行版扩展和回合补丁，不能视为未经修改的上游 Linux 6.6。下文主要讨论有 MMU 的常见 Linux 系统；具体行为还取决于体系结构、内核配置和运行参数。本文没有给出实测数据。
+源码基线为 openEuler `OLK-6.6` 的 `458474c39f01`，公开文档对照上游 Linux 6.6。下文讨论启用 MMU 的常见 Linux 系统，不把 openEuler 的回合补丁等同于上游初始实现，也不把概念示例当成实测。
 {% endnote %}
 
 ## 1. 先区分三个层面
@@ -242,8 +242,8 @@ cat /proc/buddyinfo
 
 ```bash
 target_pid=$$
-cat /proc/$target_pid/maps
-cat /proc/$target_pid/smaps_rollup
+cat "/proc/$target_pid/maps"
+cat "/proc/$target_pid/smaps_rollup"
 ```
 
 `maps` 展示虚拟内存区域；`smaps_rollup` 汇总映射的内存统计。如果内核未提供该接口，可以查看 `/proc/$target_pid/smaps`。之后做实验时，把 `target_pid` 换成实验程序的 PID。
@@ -279,7 +279,14 @@ cat /proc/$target_pid/smaps_rollup
 涉及制造内存压力、修改内核或验证 OOM 的实验，可以放到 QEMU 虚拟机中，并记录运行内核、配置和内存限制。基础观察可以先在现有系统上进行。
 {% endnote %}
 
-这一系列的下一篇，适合从 **“申请了 1 GiB 内存，为什么 RSS 没有立刻增加？”** 开始。它可以把地址空间、缺页、物理页分配这三个层面连接到同一个可观察的过程里。
+读完总览，可以按眼下的问题选一条路线：
+
+- **内存数字看不懂** → [虚拟内存、RSS 与物理内存占用](/posts/linux-virtual-resident-physical-memory/)。
+- **想追踪一次分配** → 先看 [malloc 怎样向内核要空间](/posts/linux-malloc-brk-mmap/)，再做 [mmap、首次读写与 munmap 的三页实验](/posts/linux-mmap-munmap-lifecycle/)。
+- **想知道 CPU 怎样找到页** → [页表、TLB 与缺页异常](/posts/linux-cpu-page-table-tlb/)。
+- **开始读物理页相关的源码** → [page 与 folio 的分工](/posts/linux-page-and-folio/)。
+
+其余问题可以回到[内存管理知识地图](/os/memory/)查找。
 
 ## 参考与源码索引
 

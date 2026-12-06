@@ -9,7 +9,7 @@ cover: /img/covers/linux-cpu-page-table-tlb.png
 
 程序执行 `*p`、数组访问或取下一条指令时，指令里使用的通常是虚拟地址；内存条却按物理地址工作。CPU 每次访存都要查一遍庞大的页表吗？TLB miss 是不是缺页异常？页表项改了以后，CPU 又为什么可能继续使用旧映射？
 
-**最短答案是：CPU 先查 TLB；命中时直接得到页帧和权限，未命中时由 MMU 遍历内存中的多级页表。只有页表遍历发现映射不存在、权限不允许或页表项非法时，才触发缺页异常并进入内核。**
+**在 x86-64 上，TLB 命中且权限允许时，可以直接使用缓存的翻译；未命中时，硬件先尝试遍历页表。TLB miss 本身不是缺页异常，反过来，命中了一个只读翻译也不意味着写入可以成功。** 没有有效映射或访问违反页级权限时，处理器可以触发 `#PF`。
 
 {% note info no-icon %}
 **研究基线**
@@ -29,13 +29,13 @@ cover: /img/covers/linux-cpu-page-table-tlb.png
 
 页表属于一个地址空间。Linux 用 `mm_struct.pgd` 记录页表根；在 x86-64 上，当前活动页表根的物理地址由 `CR3` 参与提供。TLB 不是另一份由内核逐项同步维护的页表，而是处理器根据页表遍历结果形成的缓存。
 
-下面这张图先给出全路径。阅读时重点看三个分支：TLB 命中、TLB miss 后页表遍历成功，以及页表遍历无法完成翻译后触发 `#PF`。
+下图突出三条常见路径：命中且权限匹配、未命中但遍历成功，以及无法满足本次访问而触发 `#PF`。命中后遇到权限冲突也可能触发 `#PF`，后面用 COW 说明。
 
 <figure class="kernel-diagram">
   <div class="kernel-diagram-frame">
     <iframe src="/diagrams/linux-cpu-page-table-tlb/address-translation.html?embed=1&amp;theme=light" title="CPU 通过 TLB 与页表完成地址翻译的流程" loading="lazy"></iframe>
   </div>
-  <figcaption>TLB miss 通常仍由硬件解决；只有页表状态无法满足本次访问时才进入 Linux 缺页处理。 <a href="/diagrams/linux-cpu-page-table-tlb/address-translation.html" target="_blank" rel="noopener">打开完整交互图 ↗</a></figcaption>
+  <figcaption>未命中先由硬件遍历页表。翻译缺失或权限冲突才可能进入 Linux 缺页处理。 <a href="/diagrams/linux-cpu-page-table-tlb/address-translation.html" target="_blank" rel="noopener">打开完整交互图 ↗</a></figcaption>
 </figure>
 
 ## 2. 虚拟地址怎样选择每一级页表项
@@ -76,11 +76,13 @@ Linux 固定使用这套五级抽象；硬件层级较少时，中间层会被�
 物理地址 = 页表项中的物理页帧基址 + 虚拟地址的页内偏移
 ```
 
+例如，若上面这个虚拟地址找到的 4 KiB 叶子项给出物理页帧基址 `0x12345000`，最终物理地址就是 `0x12345000 + 0x89a = 0x1234589a`。这里的物理基址是假设值，由叶子项决定，不能从虚拟地址的高位推出来。
+
 如果机器启用 x86 五级分页，硬件在顶部再增加 PML5；Linux 的 `PGD` 对应 PML5，`P4D` 对应 PML4，可使用的虚拟地址位扩展到 57 位。不要把“Linux 源码总写五级”误解成“所有机器都真的访问五级页表”。[Linux 页表文档](https://docs.kernel.org/6.6/mm/page_tables.html)对层级和折叠做了更完整的架构无关说明。
 
 ## 3. 快速路径：TLB 命中
 
-一条 load、store 或取指操作产生虚拟地址和访问类型后，MMU 会先查询相应的 TLB。现代处理器通常有数据 TLB、指令 TLB以及更高层的共享翻译缓存；具体层次、容量和替换策略属于微架构实现，不能从 Linux 通用源码推导成固定结构。
+一条 load、store 或取指操作产生虚拟地址和访问类型后，MMU 会先查询相应的 TLB。现代处理器通常有数据 TLB、指令 TLB 以及更高层的翻译缓存；具体层次、容量和替换策略属于微架构实现，不能从 Linux 通用源码推导成固定结构。
 
 可以把一条 TLB 记录简化为：
 
@@ -92,13 +94,12 @@ Linux 固定使用这套五级抽象；硬件层级较少时，中间层会被�
 
 命中后，MMU 仍要检查本次访问是否满足权限，例如：
 
-- 页是否存在；
 - 用户态能否访问；
 - 写操作是否允许；
 - 取指是否被 NX 禁止；
 - 保护键等附加机制是否允许。
 
-检查通过后，页帧基址与页内偏移组合成物理地址，再去访问缓存层次或内存。这里还有一个常见混淆：**TLB 缓存地址翻译，CPU Cache 缓存数据或指令；两者缓存的不是同一种东西。**
+检查通过后，页帧基址与页内偏移组合成物理地址。若缓存的是只读翻译，写操作仍可能触发 `#PF`，例如 COW 的首次写入。不要把翻译缓存和数据缓存混在一起：**TLB 命中不代表数据一定也在 CPU Cache 中。**
 
 ## 4. TLB miss：硬件遍历页表，不是立刻进入内核
 
@@ -147,7 +148,7 @@ exc_page_fault()
 
 如果内核成功建立或修复页表项，异常返回后处理器会重试那条指令。这不是“跳过出错指令继续向下”，而是让同一次访问重新经历地址翻译。
 
-因此，“缺页”也不等于“磁盘读页”。匿名页首次分配、COW 写保护都可能是 minor fault；只有确实等待后备存储 I/O 等情况才会形成 major fault 语义。
+因此，“缺页”也不等于“磁盘读页”。匿名页首次分配、COW 写保护都可能是 minor fault；需要从后备存储取数据的故障可能计为 major fault。严格口径以 Linux 缺页路径的记账为准，不要用 major fault 次数直接推算磁盘读取次数。
 
 ## 6. 页表改了，为什么还必须刷新 TLB
 
@@ -163,7 +164,7 @@ TLB 命中时，CPU 不需要重新读取叶子页表项。若内核已经把某
 
 | 概念 | 表示什么 | 不等于什么 |
 | --- | --- | --- |
-| TLB hit | 找到缓存的翻译并通过权限检查 | 数据一定命中 L1/L2/L3 Cache |
+| TLB hit | 找到缓存的翻译 | 本次访问一定有权限，或数据一定命中 CPU Cache |
 | TLB miss | 翻译缓存里没有所需项 | 缺页异常、磁盘 I/O |
 | page fault | 当前页表状态不能直接完成访问 | 程序一定有 bug |
 | 页不在 RAM | 数据当前没有驻留物理页 | 虚拟地址无效 |
@@ -203,20 +204,20 @@ TLB 命中时，CPU 不需要重新读取叶子页表项。若内核已经把某
 uname -r
 uname -m
 getconf PAGESIZE
-lscpu | rg 'Architecture|Address sizes'
+LC_ALL=C lscpu | grep -E 'Architecture|Address sizes'
 ```
 
 观察进程页表内存开销，可以查看 `VmPTE`：
 
 ```bash
 target_pid=$$
-rg '^(VmSize|VmRSS|VmPTE):' /proc/$target_pid/status
+grep -E '^(VmSize|VmRSS|VmPTE):' "/proc/$target_pid/status"
 ```
 
 如果系统提供相应 PMU 事件且权限允许，可先列出 TLB 事件，再选取适合本机型号的事件测量：
 
 ```bash
-perf list | rg -i '(^| )([di]tlb|tlb)'
+perf list | grep -Ei 'dtlb|itlb|tlb'
 perf stat -e dTLB-loads,dTLB-load-misses -- ./your_program
 ```
 
@@ -233,4 +234,4 @@ perf stat -e dTLB-loads,dTLB-load-misses -- ./your_program
 5. 映射缺失或权限冲突会触发 `#PF`；Linux 根据 VMA 和页表状态修复映射，或发送信号。
 6. 内核修改或删除映射后，必须让相关 CPU 的旧 TLB 项失效，才能保证页表变化真正生效。
 
-下一篇可以顺着异常慢路径继续追问：申请了 1 GiB 虚拟内存后，第一次读和第一次写分别怎样进入匿名缺页、共享零页与实际物理页分配？
+沿着异常慢路径继续读：[mmap 到 munmap 的三页实验](/posts/linux-mmap-munmap-lifecycle/)对照了首次读取、写入和解除映射时的页表状态。硬件访问权限与异常的定义可查 [Intel 软件开发手册，第 3 卷的分页章节](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)。
