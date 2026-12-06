@@ -60,3 +60,126 @@
 [data-theme="dark"] .kernel-diagram-frame {
   background: #1c1e26;
 }
+
+/* 保留站点头图，但把知识地图和文章列表提到首屏。 */
+#page-header.full_page {
+  background-attachment: scroll;
+}
+
+/* 列表卡片按标题、摘要、元信息纵向排布，不把摘要留在主题的隐藏层。 */
+#content-inner #recent-posts > .recent-post-item:not(.ads-wrap) {
+  height: auto;
+}
+
+#content-inner #recent-posts > .recent-post-item > .recent-post-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  gap: .45rem;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  padding: .85rem clamp(.95rem, 2.2vw, 1.35rem);
+}
+
+#content-inner #recent-posts > .recent-post-item > .recent-post-info > .recent-post-info-top {
+  padding: 0;
+}
+
+#recent-posts .recent-post-info-top .recent-post-info-top-tips {
+  margin-top: 0;
+}
+
+#content-inner #recent-posts > .recent-post-item > .recent-post-info > .content {
+  grid-row: 2;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  height: auto;
+  margin: 0;
+  opacity: 1;
+  line-height: 1.6;
+}
+
+#content-inner #recent-posts > .recent-post-item > .recent-post-info > .article-meta-wrap {
+  grid-row: 3;
+  position: static;
+  align-self: end;
+  gap: .5rem;
+  margin-top: .25rem;
+  padding: 0;
+}
+
+#recent-posts .article-meta-wrap > .tags {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 1201px) {
+  #recent-posts > .recent-post-item > .recent-post-info {
+    flex: 1 0 auto;
+  }
+
+  #recent-posts > .recent-post-item > .post_cover {
+    flex: none;
+  }
+}
+
+@media (max-width: 1200px) {
+  /* 窄屏推荐区本来就可横滑，让知识地图成为第一张可见卡片。 */
+  #home_top #bannerGroup {
+    display: none;
+  }
+
+  #home_top .topGroup #todayCard {
+    display: flex;
+    position: relative;
+    order: -1;
+    flex: 0 0 220px;
+    width: 220px;
+    height: 164px;
+    margin-bottom: .5rem;
+  }
+
+  #home_top .topGroup #todayCard .todayCard-info {
+    left: .85rem;
+    bottom: .8rem;
+    max-width: calc(100% - 1.7rem);
+  }
+
+  #home_top .topGroup #todayCard .todayCard-title {
+    font-size: 1.05rem;
+    line-height: 1.4;
+  }
+
+  #home_top .topGroup #todayCard .banner-button-group {
+    display: none;
+  }
+
+  /* 桌面点开推荐后缩小窗口时，仍可进入知识地图。 */
+  #home_top .topGroup #todayCard.hide {
+    pointer-events: auto;
+    opacity: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  #page-header.full_page {
+    height: 210px;
+  }
+
+  #page-header.full_page #site-info {
+    top: 68px;
+  }
+
+  #page-header.full_page #site-title {
+    /* 覆盖主题对 h1#site-title 的固定大字号。 */
+    font-size: clamp(1.4rem, 5.5vw, 1.85rem) !important;
+  }
+
+  #content-inner #recent-posts > .recent-post-item .article-title {
+    -webkit-line-clamp: 3;
+  }
+}

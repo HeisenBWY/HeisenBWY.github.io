@@ -134,7 +134,7 @@ avatar:
 disable_top_img: false
 
 # The banner image of home page
-index_img: "background: url('/img/index_bg.jpg') top / cover no-repeat"
+index_img: "background: url('/img/index_bg.jpg') center 62% / cover no-repeat"
 
 # If the banner of page not setting, it will show the top_img
 default_top_img: false
@@ -198,8 +198,8 @@ wordcount:
 # 3: auto_excerpt (default)
 # false: do not show the article introduction
 index_post_content:
-  method: 3
-  length: 500 # if you set method to 2 or 3, the length need to config
+  method: 2
+  length: 100 # Used only when a post has no description
 
 # anchor
 # when you scroll in post, the URL will update according to header id.
@@ -640,9 +640,9 @@ article_double_row: true
 # The top_img settings of home page
 # default: top img - full screen, site info - middle (默认top_img全屏，site_info在中间)
 # The position of site info, eg: 300px/300em/300rem/10% (主页标题距离顶部距离)
-index_site_info_top:
+index_site_info_top: 30%
 # The height of top_img, eg: 300px/300em/300rem (主页top_img高度)
-index_top_img_height:
+index_top_img_height: 260px
 
 # The user interface setting of category and tag page (category和tag页的UI设置)
 # index - same as Homepage UI (index 值代表 UI将与首页的UI一样)
@@ -1036,8 +1036,8 @@ css_prefix: true
 home_top:
   enable: true # 开关
   timemode: date #date/updated
-  title: 记录技术
-  subTitle: 整理思考，让知识慢慢生长。
+  title: Linux 内核笔记
+  subTitle: 从内存管理开始读源码。
   siteText: heisenbwy.github.io
   category:
     - name: 操作系统
@@ -1050,16 +1050,21 @@ home_top:
       shadow: var(--anzhiyu-shadow-green)
       class: green
       icon: anzhiyu-icon-book
+    - name: 文章归档
+      path: /archives/
+      shadow: var(--anzhiyu-shadow-blue)
+      class: blue
+      icon: anzhiyu-icon-box-archive
   default_descr: 记录学习中的问题、探索过程与逐步形成的理解。
   swiper:
     enable: false
     swiper_css: https://npm.elemecdn.com/anzhiyu-theme-static@1.0.0/swiper/swiper.min.css #swiper css依赖
     swiper_js: https://npm.elemecdn.com/anzhiyu-theme-static@1.0.0/swiper/swiper.min.js #swiper js依赖
   banner:
-    tips: 技术笔记
-    title: HeisenBWY's Blog
-    image: /img/banner.jpg
-    link: /
+    tips: Linux 内核 · 阅读路线
+    title: 内存管理知识地图
+    image: /img/covers/memory-map-banner.svg
+    link: /os/memory/
 
 # 朋友圈配置
 friends_vue:
@@ -1203,10 +1208,9 @@ agreementPopup:
 rightClickMenu:
   enable: false
 
-# 首页随便逛逛people模式 而非技能点模式，关闭后为技能点模式需要配置creativity.yml
+# 首页左栏使用站内文字，不依赖远程图片画布
 peoplecanvas:
-  enable: true
-  img: https://upload-bbs.miyoushe.com/upload/2024/07/27/125766904/ba62475f396df9de3316a08ed9e65d86_5680958632268053399..png
+  enable: false
 
 # 动效
 dynamicEffect:

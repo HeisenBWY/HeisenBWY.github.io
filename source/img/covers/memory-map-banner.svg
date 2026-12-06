@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#112237"/><stop offset="1" stop-color="#164b51"/>
+    </linearGradient>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M36 0H0V36" fill="none" stroke="#84bec5" stroke-opacity=".15"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop stop-color="#0d1c2d"/><stop offset=".58" stop-color="#0d1c2d" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M0 0h1200v675H0z" fill="url(#bg)"/>
+  <path d="M0 0h1200v675H0z" fill="url(#grid)"/>
+  <g fill="none" stroke="#6cd1c5" stroke-width="3">
+    <path d="M451 269h103q16 0 16-16v-63q0-16 16-16h138m-154 79v83q0 16 16 16h138m114-178h64q16 0 16-16v-36q0-16 16-16h87m-103 52v54q0 16 16 16h87m-183 124h64q16 0 16-16v-36q0-16 16-16h87m-103 52v54q0 16 16 16h87"/>
+    <path d="M414 247v-23m0 67v26m367-166v-24m0 248v27m271-318V63m0 365v27" stroke-dasharray="3 7" opacity=".64"/>
+  </g>
+  <g fill="#24545e" stroke="#77c8c1" stroke-width="2">
+    <rect x="724" y="151" width="114" height="46" rx="9"/>
+    <rect x="724" y="329" width="114" height="46" rx="9"/>
+    <rect x="1021" y="84" width="62" height="44" rx="8"/>
+    <rect x="1021" y="206" width="62" height="44" rx="8"/>
+    <rect x="1021" y="262" width="62" height="44" rx="8"/>
+    <rect x="1021" y="384" width="62" height="44" rx="8"/>
+  </g>
+  <rect x="377" y="247" width="74" height="44" rx="9" fill="#8aebd8" stroke="#a6ffee" stroke-width="2"/>
+  <g fill="#84ddcf">
+    <circle cx="570" cy="269" r="5"/><circle cx="918" cy="174" r="5"/><circle cx="918" cy="352" r="5"/>
+  </g>
+  <path d="M0 0h1200v675H0z" fill="url(#fade)"/>
+</svg>

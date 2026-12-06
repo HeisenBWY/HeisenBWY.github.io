@@ -5,6 +5,7 @@ description: "从一次内存申请出发，串起虚拟地址、页表、物理
 categories: ["OS"]
 tags: ["Linux", "内存管理", "内核源码", "openEuler"]
 cover: /img/covers/linux-memory-management-overview.jpg
+top_group_index: 1
 ---
 
 打开 Linux 的 `mm/` 目录，会看到 `mmap.c`、`memory.c`、`page_alloc.c`、`slub.c`、`vmscan.c` 等一大批文件。每个名字似乎都与内存有关，但它们各自负责什么，又如何一起工作？

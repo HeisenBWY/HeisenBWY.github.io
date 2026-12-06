@@ -4,7 +4,7 @@ date: 2026-10-09T12:00:00+08:00
 description: "以普通私有匿名映射为主线，跟踪 mmap、首次读写和 munmap 期间 VMA、页表、物理页、RSS、反向映射与 TLB 分别何时建立和撤销，并对照 openEuler 与后续上游演进。"
 categories: ["OS"]
 tags: ["Linux", "内存管理", "虚拟内存", "VMA", "页表", "内核源码", "openEuler"]
-cover: /img/cover.jpg
+cover: /img/covers/linux-mmap-munmap-lifecycle.svg
 ---
 
 调用 `mmap()` 成功后，进程已经“拥有”这段内存了吗？第一次读取和第一次写入为什么可能走不同路径？`munmap()` 返回时，VMA、页表、物理页和 CPU 的 TLB 又分别处于什么状态？
