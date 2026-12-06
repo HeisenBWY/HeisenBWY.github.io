@@ -3,7 +3,10 @@ menu:
     隧道: /archives/ || anzhiyu-icon-box-archive
     分类: /categories/ || anzhiyu-icon-shapes
     标签: /tags/ || anzhiyu-icon-tags
-    知识地图: /os/memory/ || anzhiyu-icon-book
+
+  专题:
+    内存管理: /os/memory/ || anzhiyu-icon-book
+    AI 专题: /ai/ || anzhiyu-icon-shapes
 
   关于:
     关于本人: /about/ || anzhiyu-icon-paper-plane
@@ -1036,8 +1039,8 @@ css_prefix: true
 home_top:
   enable: true # 开关
   timemode: date #date/updated
-  title: Linux 内核笔记
-  subTitle: 从内存管理开始读源码。
+  title: 技术学习笔记
+  subTitle: 操作系统与 AI
   siteText: heisenbwy.github.io
   category:
     - name: 操作系统
@@ -1050,11 +1053,11 @@ home_top:
       shadow: var(--anzhiyu-shadow-green)
       class: green
       icon: anzhiyu-icon-book
-    - name: 文章归档
-      path: /archives/
-      shadow: var(--anzhiyu-shadow-blue)
-      class: blue
-      icon: anzhiyu-icon-box-archive
+    - name: AI 专题
+      path: /ai/
+      shadow: var(--anzhiyu-shadow-red)
+      class: red
+      icon: anzhiyu-icon-shapes
   default_descr: 记录学习中的问题、探索过程与逐步形成的理解。
   swiper:
     enable: false

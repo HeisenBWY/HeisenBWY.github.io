@@ -19,7 +19,8 @@ npx hexo server
 - `_config.anzhiyu.yml`：主题配置（导航、侧栏、首页顶部、封面等），改动主题相关内容优先改这里
 - `source/_posts/`：文章
 - `source/_drafts/`：草稿（`hexo new draft 标题`，发布时移到 `_posts` 或用 `hexo publish`）
-- `source/about/`、`source/tags/`、`source/categories/`、`source/os/memory/`：关于、标签、分类、内存管理知识地图页
+- `source/about/`、`source/tags/`、`source/categories/`：关于、标签、分类页
+- `source/os/memory/`、`source/ai/`：内存管理知识地图和 AI 专题入口
 - `source/img/`：头像、封面、横幅等图片
 - `source/css/custom.css`：自定义样式（文章内交互架构图容器等）
 - `source/diagrams/`：archify 导出的交互架构图，文章中通过 iframe 嵌入
