@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="title">
+  <title id="title">A page table swap entry points to a slot while a cached folio may remain in memory</title>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#152c42"/><stop offset="1" stop-color="#091c24"/></linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#587488" stroke-opacity=".22"/></pattern>
+  </defs>
+  <path d="M0 0h1200v675H0z" fill="url(#bg)"/><path d="M0 0h1200v675H0z" fill="url(#grid)"/>
+  <rect x="230" y="248" width="226" height="179" rx="15" fill="#17374a" stroke="#73b5c4" stroke-width="2"/>
+  <rect x="253" y="283" width="180" height="93" rx="9" fill="#0d2333" stroke="#5f9ea9" stroke-width="2"/>
+  <g fill="none" stroke="#79dec1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M432 327h252q28 0 28 28v50q0 21 21 21h89"/>
+    <path d="m806 414 16 12-16 12"/>
+    <path d="M596 327v-46q0-44 44-44h181" stroke-dasharray="5 11" opacity=".75"/>
+  </g>
+  <circle cx="596" cy="327" r="7" fill="#c1f8ec"/>
+  <rect x="822" y="174" width="157" height="118" rx="15" fill="#214752" stroke="#79dec1" stroke-width="2"/>
+  <rect x="822" y="359" width="157" height="118" rx="15" fill="#343a39" stroke="#efc58a" stroke-width="2"/>
+  <g fill="none" stroke-width="2">
+    <path d="M851 208h99m-99 24h99m-99 24h99" stroke="#8bd9d4" stroke-opacity=".7"/>
+    <path d="M851 395h99m-99 24h99m-99 24h99" stroke="#eec188" stroke-opacity=".7"/>
+  </g>
+  <g fill="#cbe7ef" font-family="ui-monospace, Consolas, monospace" font-size="22" font-weight="700" text-anchor="middle">
+    <text x="343" y="337">type : slot</text>
+    <text x="343" y="474">non-present PTE</text>
+    <text x="900" y="147" fill="#a7efdb">swap cache</text>
+    <text x="900" y="521" fill="#f3d9af">swap backing</text>
+  </g>
+</svg>

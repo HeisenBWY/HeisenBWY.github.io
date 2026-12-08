@@ -195,4 +195,4 @@ snapshot_memcg() {
 
 开头那个服务，即使在整机还有 8 GiB 可用内存时，仍可能因为组内超出 high 而做回收。另一个外观相同的卡顿，也可能是这次页分配的候选 Zone 余量、连续性或执行上下文不满足。区分它们时，先问**谁触发了回收、谁在执行、回收的范围在哪**，再决定去看 `zoneinfo`、分配线程的活动还是 cgroup 的事件。
 
-下一篇再进入页的选择。假设已经知道哪个节点或组在扫描，Linux 怎么判断一个 folio 值得保留，为什么刚淘汰就再次访问会影响下一轮选择？后面的 Swap、zram、MGLRU 和 DAMON 都会接回这个问题。系列安排见[内存管理知识地图](/os/memory/)。
+假设已经知道哪个节点或组在扫描，[下一篇从 LRU 到 refault](/posts/linux-memory-reclaim-lru-workingset/)，看 Linux 怎么判断一个 folio 值得保留，以及为什么刚淘汰就再次访问会影响下一轮选择。后面的 Swap、zram、MGLRU 和 DAMON 都会接回这个问题。系列安排见[内存管理知识地图](/os/memory/)。

@@ -62,12 +62,12 @@ Page Cache、文件映射、预读、脏页、写回、与文件系统的关系�
 ### 回收基础
 
 - [内存还有剩余，为什么分配线程已经开始回收？](/posts/linux-memory-reclaim-triggers/)
-- Linux 怎么选出该回收的页？
-- 一个 folio 被选中之后，为什么还不一定能释放？
+- [Linux 怎么选出该回收的页？](/posts/linux-memory-reclaim-lru-workingset/)
+- [一个 folio 被选中之后，为什么还不一定能释放？](/posts/linux-memory-reclaim-folio-lifecycle/)
 
 ### 交换与压缩
 
-- 匿名页换出后，再访问时是怎么找回来的？
+- [匿名页换出后，再访问时怎么找回来？](/posts/linux-swap-anonymous-folio/)
 - zram 明明也占 RAM，为什么还能腾出内存？
 
 ### 进阶策略
