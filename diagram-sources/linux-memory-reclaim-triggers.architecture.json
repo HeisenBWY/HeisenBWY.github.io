@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Linux v6.6 内存回收的三个入口",
+    "locale": "zh-CN",
+    "output": "reclaim-triggers.html",
+    "quality_profile": "showcase",
+    "viewBox": [1130, 660]
+  },
+  "components": [
+    { "id": "allocator", "type": "backend", "label": "页分配慢路径", "sublabel": "候选 Zone 与 GFP", "pos": [50, 169], "size": [193, 80] },
+    { "id": "charge", "type": "backend", "label": "memcg 记账", "sublabel": "检查组及其祖先限制", "pos": [50, 445], "size": [193, 80] },
+    { "id": "kswapd", "type": "backend", "label": "kswapd 后台回收", "sublabel": "由 NUMA 节点的线程执行", "pos": [430, 76], "size": [215, 80] },
+    { "id": "direct", "type": "backend", "label": "分配路径直接回收", "sublabel": "由当前申请者执行", "pos": [430, 266], "size": [215, 80] },
+    { "id": "memcg", "type": "backend", "label": "目标组内回收", "sublabel": "执行者随触发路径而变", "pos": [430, 445], "size": [215, 80] },
+    { "id": "reclaim", "type": "backend", "label": "vmscan 回收机制", "sublabel": "按范围扫描与尝试释放", "pos": [860, 266], "size": [215, 80] }
+  ],
+  "connections": [
+    { "id": "wake", "from": "allocator", "to": "kswapd", "label": "允许且需要唤醒", "fromSide": "right", "toSide": "left", "variant": "dashed" },
+    { "id": "wait", "from": "allocator", "to": "direct", "label": "未取到页且允许回收", "fromSide": "right", "toSide": "left" },
+    { "id": "charge_limit", "from": "charge", "to": "memcg", "label": "记账受限或超 high", "variant": "emphasis" },
+    { "id": "node_scan", "from": "kswapd", "to": "reclaim", "label": "后台平衡节点", "fromSide": "right", "toSide": "top" },
+    { "id": "direct_scan", "from": "direct", "to": "reclaim", "label": "同步扫描候选节点" },
+    { "id": "group_scan", "from": "memcg", "to": "reclaim", "label": "限定目标 cgroup", "fromSide": "right", "toSide": "bottom" }
+  ]
+}
